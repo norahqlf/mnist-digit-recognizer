@@ -3,27 +3,36 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                // Pulls code from GitHub (Jenkins handles this)
-                echo 'Pulling code from GitHub'
+                git url: 'https://github.com/yourusername/my-first-pipeline.git', branch: 'main'
             }
         }
-        stage('Set Up Virtual Environment') {
+        stage('Set Up Environment') {
             steps {
-                // Activate virtual environment and install dependencies (adjust path if needed)
-                sh 'python3 -m venv .venv'
-                sh '. .venv/bin/activate && pip install -r requirements.txt || echo "No requirements.txt found"'
+                sh 'python3 -m venv venv'
+                sh '. venv/bin/activate && pip install -r requirements.txt'
             }
         }
-        stage('Run App') {
+        stage('Train Model') {
             steps {
-                // Run your Python script (adjust based on app.py)
-                sh '. .venv/bin/python app.py || echo "App execution failed"'
+                sh '. venv/bin/activate && python3 train_mnist.py'
             }
         }
         stage('Notify') {
             steps {
                 echo 'Pipeline completed successfully!'
             }
+        }
+    }
+    post {
+        always {
+            // Clean up virtual environment
+            sh 'rm -rf venv'
+        }
+        success {
+            archiveArtifacts artifacts: 'bestmodel.h5', allowEmptyArchive: true
+        }
+        failure {
+            echo 'Pipeline failed. Check the logs for details.'
         }
     }
 }
